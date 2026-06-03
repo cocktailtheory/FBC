@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FBC ── 望遠鏡 ｜ The Telescope</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#efe7d8;--paper-deep:#e7ddca;--panel:#f5efe2;
+    --ink:#2a2520;--ink-soft:#6a5f50;--line:#cdbfa3;--line-soft:#ddd1b8;
+    --gold:#a9854f;--gold-bright:#c79f63;
+    --wa:#2f5066;--yo:#823b3b;--wine:#6e2639;--sake:#4a6b5a;--spirits:#9a6b3f;--cocktail:#3f5e7c;--beer:#b07d2b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Zen Kaku Gothic New",sans-serif;color:var(--ink);min-height:100vh;
+    background:radial-gradient(130% 100% at 50% -10%, #2a2c39 0%, #20212c 38%, #191921 100%);
+    padding:0 0 60px}
+  /* 夜空の地。星屑 */
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+    background-image:radial-gradient(1px 1px at 20% 30%,#fff7,transparent),radial-gradient(1px 1px at 70% 20%,#fff5,transparent),
+    radial-gradient(1px 1px at 40% 70%,#fff6,transparent),radial-gradient(1.4px 1.4px at 85% 60%,#fff7,transparent),
+    radial-gradient(1px 1px at 55% 45%,#fff4,transparent),radial-gradient(1px 1px at 12% 80%,#fff5,transparent),
+    radial-gradient(1.2px 1.2px at 90% 88%,#fff6,transparent),radial-gradient(1px 1px at 33% 12%,#fff5,transparent)}
+  .wrap{max-width:660px;margin:0 auto;padding:0 18px;position:relative}
+  header{text-align:center;padding:40px 0 22px}
+  header .en{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:16px;letter-spacing:.1em;color:var(--gold-bright)}
+  header h1{font-family:"Shippori Mincho",serif;font-weight:700;font-size:30px;letter-spacing:.14em;color:#f1ead9;margin:3px 0 8px}
+  header .sub{font-size:12.5px;color:#b7ac98;letter-spacing:.08em;line-height:1.7}
+  .formula{display:inline-block;margin-top:13px;padding:6px 16px;border:1px solid #4a4836;border-radius:2px;
+    font-family:"Cormorant Garamond",serif;font-size:14px;letter-spacing:.05em;color:#cdbf9a;background:rgba(0,0,0,.15)}
+  .toggle{display:flex;justify-content:center;gap:0;margin:24px 0 26px}
+  .toggle button{font-family:"Shippori Mincho",serif;font-size:14px;letter-spacing:.1em;color:#b7ac98;
+    background:rgba(245,239,226,.05);border:1px solid #4a4836;padding:10px 26px;cursor:pointer;transition:.18s}
+  .toggle button:first-child{border-radius:3px 0 0 3px;border-right:none}
+  .toggle button:last-child{border-radius:0 3px 3px 0}
+  .toggle button.on{background:var(--gold);border-color:var(--gold);color:#1c1c24}
+  .feed{display:flex;flex-direction:column;gap:15px}
+  .card{background:linear-gradient(180deg,rgba(245,239,226,.97),rgba(240,232,217,.97));
+    border:1px solid var(--line);border-radius:5px;padding:16px 18px 15px;box-shadow:0 8px 30px rgba(0,0,0,.32);
+    opacity:0;transform:translateY(10px);animation:rise .5s forwards}
+  @keyframes rise{to{opacity:1;transform:none}}
+  .rank{float:right;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:15px;color:var(--gold)}
+  .pairline{display:flex;align-items:center;gap:10px;margin-bottom:3px}
+  .node{display:flex;flex-direction:column;flex:1}
+  .node.r{align-items:flex-end;text-align:right}
+  .node .g{font-size:10px;letter-spacing:.08em}
+  .node .nm{font-family:"Shippori Mincho",serif;font-size:16.5px;font-weight:600;line-height:1.25}
+  .orbit{flex:0 0 64px;height:30px;position:relative}
+  .orbit svg{display:block}
+  .body{display:flex;gap:14px;align-items:center;margin-top:10px}
+  .radar{flex:0 0 116px}
+  .meta{flex:1;font-size:12px;color:var(--ink);line-height:1.55}
+  .meta .why{color:var(--ink-soft)}
+  .meta .angle{font-family:"Cormorant Garamond",serif;font-style:italic;color:var(--gold);font-size:12.5px}
+  .score{display:flex;align-items:center;gap:9px;margin-top:11px}
+  .score .lab{font-size:10.5px;letter-spacing:.08em;color:var(--ink-soft);white-space:nowrap}
+  .score .bar{flex:1;height:5px;background:var(--line-soft);border-radius:3px;overflow:hidden}
+  .score .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold),var(--gold-bright))}
+  .score .v{font-variant-numeric:tabular-nums;font-size:12px;color:var(--ink);width:30px;text-align:right}
+  .foot{text-align:center;color:#8d8474;font-size:11px;line-height:1.7;margin-top:30px;font-style:italic;font-family:"Cormorant Garamond",serif;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="en">The Telescope</span>
+    <h1>望遠鏡</h1>
+    <div class="sub">膨らみつづける座標から、いま結ばれた、思いがけないペアリングを掬う。<br>※現在は種データ59点での試走。本番では新着を優先して映します。</div>
+    <div class="formula" id="formula">発見度 ＝ 相性の強さ × ありえなさ</div>
+  </header>
+  <div class="toggle">
+    <button id="bReso" class="on">響き合う</button>
+    <button id="bClea">すすぎ合う</button>
+  </div>
+  <div class="feed" id="feed"></div>
+  <div class="foot">程よい距離だから、公転する。<br>その星座は、眺める角度が変われば、ほどける。</div>
+</div>
+<script>
+const AXES=[{L:"A",n:"甘"},{L:"B",n:"酸"},{L:"C",n:"うま味"},{L:"D",n:"脂コク"},{L:"E",n:"温度"},{L:"F",n:"食感"},{L:"G",n:"風味"}];
+function gv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+const COLOR={"和":gv("--wa"),"洋":gv("--yo"),"ワイン":gv("--wine"),"日本酒":gv("--sake"),"スピリッツ":gv("--spirits"),"カクテル":gv("--cocktail"),"ビール":gv("--beer")};
+const DATA=[
+ ["まぐろ赤身","料理","和",[1,0.5,3,1.5,0.5,2.5,1.5]],["大トロ","料理","和",[1,0.5,3,4.5,0.5,4,2]],
+ ["生牡蠣","料理","和",[1.5,1,4,1.5,0.5,2.5,2.5]],["出汁巻き卵","料理","和",[2,0.5,3.5,2,3,3,2]],
+ ["焼き鳥(塩)","料理","和",[0.5,0.5,2.5,2.5,4,3,2.5]],["焼き鳥(タレ)","料理","和",[3,1,3,2.5,4,3,3.5]],
+ ["天ぷら(海老)","料理","和",[1,0.5,2.5,3,4,2.5,2.5]],["握り寿司(白身)","料理","和",[1.5,2,2.5,1,1.5,2,1.5]],
+ ["うなぎ蒲焼","料理","和",[3.5,0.5,3.5,4,4,3.5,4]],["すき焼き","料理","和",[3.5,0.5,4,4,4.5,3.5,3.5]],
+ ["味噌汁(赤)","料理","和",[1,1,4,0.5,4.5,1.5,3.5]],["冷奴","料理","和",[1,0.5,2,1.5,0.5,2.5,1]],
+ ["鯖の塩焼き","料理","和",[0.5,0.5,3,4,4,3,3.5]],["ぬか漬け","料理","和",[0.5,2.5,3,0.5,1,2,3.5]],
+ ["ざる蕎麦","料理","和",[0.5,0.5,2,0.5,1,2,1.5]],["おでん","料理","和",[2,0.5,4,2,4.5,3,2.5]],
+ ["昆布出汁の煮物","料理","和",[2,0.5,4.5,1,3.5,3,2.5]],["鰹のたたき","料理","和",[0.5,1.5,3.5,2,1.5,2.5,3]],
+ ["茶碗蒸し","料理","和",[1.5,0.5,4,1.5,4,3.5,1.5]],
+ ["ローストビーフ","料理","洋",[0.5,0.5,2.5,2.5,2.5,3,2.5]],["ステーキ(グリル)","料理","洋",[0.5,0.5,3,3,4,3.5,3.5]],
+ ["パルミジャーノ(熟成)","料理","洋",[0.5,1,5,3.5,2,4,4]],["生ハム","料理","洋",[0.5,0.5,4,3,2,3,3.5]],
+ ["フォアグラ","料理","洋",[1,0.5,3,5,3.5,4.5,3]],["トマトソースのパスタ","料理","洋",[2,2.5,3.5,2,4,3,3]],
+ ["カルボナーラ","料理","洋",[1,0.5,3.5,4,4,4,3]],["ローストチキン","料理","洋",[0.5,0.5,2.5,2.5,4,3,2.5]],
+ ["スモークサーモン","料理","洋",[1,1,3,3.5,1.5,3,4]],["ブルーチーズ","料理","洋",[0.5,1.5,4.5,4,2,3.5,4.5]],
+ ["ムニエル(バター)","料理","洋",[1,1.5,2.5,4,4,3.5,2.5]],["ラタトゥイユ","料理","洋",[2.5,2,3,2,3.5,3,3]],
+ ["アヒージョ","料理","洋",[1,0.5,3.5,4,4.5,3,4]],["ビターチョコ","料理","洋",[3,1,1,4,2,4,3.5]],
+ ["アンチョビ","料理","洋",[0.5,1,4.5,3,2,3,4.5]],["シーザーサラダ","料理","洋",[1,2,3.5,3,1.5,2,3]],
+ ["キッシュ","料理","洋",[1,0.5,3,4,4,3.5,2.5]],
+ ["シャブリ(辛口白)","酒","ワイン",[0.5,4,1.5,1,1,1.5,2.5]],["ブルゴーニュ白(樽)","酒","ワイン",[1,3,2,2.5,1.5,3,3.5]],
+ ["リースリング","酒","ワイン",[2.5,3.5,1,1,1,2,3]],["ピノ・ノワール","酒","ワイン",[0.5,3,2,1.5,2.5,2,3]],
+ ["ボルドー(フルボディ)","酒","ワイン",[0.5,2.5,2,3,3,4,3.5]],["シャンパーニュ","酒","ワイン",[1,4,2,1.5,0.5,2,3]],
+ ["シェリー(フィノ)","酒","ワイン",[0.5,2.5,3,1.5,1,2,3.5]],["ソーテルヌ(甘口)","酒","ワイン",[5,3,1.5,2,1.5,4,4]],
+ ["吟醸","酒","日本酒",[2,1.5,2.5,1.5,1.5,2,4]],["純米(旨口)","酒","日本酒",[2,2,3.5,2,2.5,3,2.5]],
+ ["生酛・山廃","酒","日本酒",[1.5,3.5,4,2.5,2.5,3.5,3.5]],["燗酒(純米燗)","酒","日本酒",[2,2.5,4,2.5,4,3.5,3]],
+ ["にごり酒","酒","日本酒",[3,2,3,2.5,1.5,4,3]],
+ ["スコッチ","酒","スピリッツ",[1.5,0.5,1,2,2.5,3,4]],["コニャック","酒","スピリッツ",[2.5,0.5,1,2.5,2.5,3.5,3.5]],
+ ["芋焼酎","酒","スピリッツ",[2,0.5,1.5,1.5,3,2.5,3.5]],
+ ["マティーニ(ドライ)","酒","カクテル",[0.5,0.5,0.5,1,0,1.5,2]],["ネグローニ","酒","カクテル",[2.5,1.5,0.5,1,1.5,2.5,3.5]],
+ ["ダイキリ","酒","カクテル",[2.5,4,0,0.5,0.5,1.5,2.5]],["モヒート","酒","カクテル",[2.5,3,0,0.5,0.5,1.5,3]],
+ ["ハイボール","酒","カクテル",[0.5,1,0.5,0.5,0.5,1,1.5]],
+ ["ピルスナー","酒","ビール",[1,1.5,1.5,1,0.5,1.5,2]],["スタウト","酒","ビール",[2,1,2,2.5,2,3.5,3.5]],
+].map(d=>({n:d[0],t:d[1],g:d[2],v:d[3]}));
+const FOODS=DATA.filter(d=>d.t==="料理"), DRINKS=DATA.filter(d=>d.t==="酒");
+
+function dist6(a,b){let s=0;for(let i=0;i<7;i++){const e=a.v[i]-b.v[i];s+=e*e;}return Math.sqrt(s);}
+// 流儀の native（想定内）か。外せば「ありえなさ」が増す
+const NATIVE={"和":["日本酒","ビール"],"洋":["ワイン","スピリッツ","カクテル"]};
+function surprise(f,d){return (NATIVE[f.g]&&NATIVE[f.g].includes(d.g))?1.0:1.6;}
+// 響き＝公転（程よい距離が最高、近すぎ遠すぎは減点）
+function resoQ(f,d){const dd=dist6(f,d),d0=2.2,sg=1.4;return Math.exp(-((dd-d0)**2)/(2*sg*sg));}
+// すすぎ＝重い側を、酸と冷涼と軽快で洗う
+function cleaQ(f,d){const heavy=(f.v[3]+f.v[5]>=d.v[3]+d.v[5])?f:d,cut=(heavy===f?d:f);
+  const wash=cut.v[1]+(5-cut.v[4])+(5-cut.v[5]);return (heavy.v[3]+heavy.v[5])*wash/24;}
+function bestAngle(f,d,mode){
+  let best=-1e9,bi=0,bj=1;
+  for(let i=0;i<7;i++)for(let j=i+1;j<7;j++){
+    let s;
+    if(mode==="reso") s=(f.v[i]+d.v[i]+f.v[j]+d.v[j]) - (Math.abs(f.v[i]-d.v[i])+Math.abs(f.v[j]-d.v[j]))*1.4;
+    else s=Math.abs(f.v[i]-d.v[i])+Math.abs(f.v[j]-d.v[j]);
+    if(s>best){best=s;bi=i;bj=j;}
+  }
+  return AXES[bi].n+" × "+AXES[bj].n;
+}
+function whyText(f,d){
+  const cross=surprise(f,d)>1.2;
+  if(cross) return f.g+"料理 × "+d.g+" — 流儀を越える出会い";
+  return f.g+" × "+d.g;
+}
+function dualRadar(f,d){
+  const R=44,cx=58,cy=56,N=7,ST=2*Math.PI/7,poly=(it)=>{let p="";for(let i=0;i<N;i++){const a=-Math.PI/2+i*ST,r=it.v[i]/5*R;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;p+=(i?"L":"M")+x.toFixed(1)+","+y.toFixed(1);}return p+"Z";};
+  let rings="";[2.5,5].forEach(k=>{let p="";for(let i=0;i<N;i++){const a=-Math.PI/2+i*ST,r=k/5*R;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;p+=(i?"L":"M")+x.toFixed(1)+","+y.toFixed(1);}rings+=`<path d="${p}Z" fill="none" stroke="${k===5?'#cdbfa3':'#ddd1b8'}" stroke-width="${k===5?1:.6}"/>`;});
+  let sp="";for(let i=0;i<N;i++){const a=-Math.PI/2+i*ST;sp+=`<line x1="${cx}" y1="${cy}" x2="${cx+Math.cos(a)*R}" y2="${cy+Math.sin(a)*R}" stroke="#ddd1b8" stroke-width=".5"/>`;}
+  return `<svg width="116" height="112" viewBox="0 0 116 112">${rings}${sp}
+    <path d="${poly(f)}" fill="${COLOR[f.g]}" fill-opacity=".20" stroke="${COLOR[f.g]}" stroke-width="1.5"/>
+    <path d="${poly(d)}" fill="${COLOR[d.g]}" fill-opacity=".20" stroke="${COLOR[d.g]}" stroke-width="1.5" stroke-dasharray="3 2"/></svg>`;
+}
+function orbitSVG(){return `<svg width="64" height="30" viewBox="0 0 64 30"><ellipse cx="32" cy="15" rx="28" ry="9" fill="none" stroke="#a9854f" stroke-width="1" stroke-opacity=".5"/><circle cx="6" cy="15" r="3" fill="#a9854f"/><circle cx="58" cy="15" r="3" fill="#a9854f"/></svg>`;}
+
+function discoveries(mode){
+  const Q=mode==="reso"?resoQ:cleaQ;
+  const list=[];
+  FOODS.forEach(f=>DRINKS.forEach(d=>{list.push({f,d,score:Q(f,d)*surprise(f,d)});}));
+  list.sort((a,b)=>b.score-a.score);
+  const top=list.slice(0,8); const mx=top[0].score||1;
+  top.forEach(o=>o.pct=Math.round(o.score/mx*100));
+  return top;
+}
+function render(mode){
+  document.getElementById("formula").textContent = mode==="reso"
+    ? "発見度 ＝ 公転の距離 × ありえなさ" : "発見度 ＝ 洗いの強さ × ありえなさ";
+  const feed=document.getElementById("feed"); feed.innerHTML="";
+  discoveries(mode).forEach((o,idx)=>{
+    const f=o.f,d=o.d, fc=COLOR[f.g], dc=COLOR[d.g];
+    const card=document.createElement("div");card.className="card";card.style.animationDelay=(idx*55)+"ms";
+    card.innerHTML=`<span class="rank">No.${idx+1}</span>
+      <div class="pairline">
+        <div class="node"><span class="g" style="color:${fc}">● ${f.g}</span><span class="nm">${f.n}</span></div>
+        <div class="orbit">${orbitSVG()}</div>
+        <div class="node r"><span class="g" style="color:${dc}">${d.g} ◆</span><span class="nm">${d.n}</span></div>
+      </div>
+      <div class="body">
+        <div class="radar">${dualRadar(f,d)}</div>
+        <div class="meta">
+          <div class="why">${whyText(f,d)}</div>
+          <div class="angle">${bestAngle(f,d,mode)} の正面で結ぶ</div>
+          <div class="score"><span class="lab">発見度</span><span class="bar"><i style="width:${o.pct}%"></i></span><span class="v">${o.pct}</span></div>
+        </div>
+      </div>`;
+    feed.appendChild(card);
+  });
+}
+const bR=document.getElementById("bReso"),bC=document.getElementById("bClea");
+bR.onclick=()=>{bR.classList.add("on");bC.classList.remove("on");render("reso");};
+bC.onclick=()=>{bC.classList.add("on");bR.classList.remove("on");render("clea");};
+render("reso");
+</script>
+</body>
+</html>
