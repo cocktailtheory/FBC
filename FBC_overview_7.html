@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FBC ── Food &amp; Beverage Coordinate ｜ 俯瞰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#16203a; --paper-deep:#0d1426; --panel:#1a2442;
+    --ink:#eef1f7; --ink-soft:#9aa9c8; --line:#44507a; --line-soft:#2f3a5e;
+    --gold:#c79f63; --gold-bright:#e3c084;
+    --wa:#5f9bc4; --yo:#d76b7e;
+    --wine:#cf637c; --sake:#5fb89a; --spirits:#d2a85f; --cocktail:#76a3da; --beer:#e0ad44;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Zen Kaku Gothic New",sans-serif;color:var(--ink);
+    background:radial-gradient(130% 110% at 50% -8%, #233056 0%, var(--paper) 42%, var(--paper-deep) 100%);
+    overflow:hidden;}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.6;
+    background-image:radial-gradient(1px 1px at 18% 28%,#ffffffcc,transparent),radial-gradient(1px 1px at 72% 18%,#ffffff99,transparent),
+      radial-gradient(1px 1px at 42% 66%,#ffffffb3,transparent),radial-gradient(1.3px 1.3px at 86% 58%,#ffffffcc,transparent),
+      radial-gradient(1px 1px at 56% 44%,#ffffff80,transparent),radial-gradient(1px 1px at 12% 82%,#ffffff99,transparent),
+      radial-gradient(1.2px 1.2px at 90% 86%,#ffffffb3,transparent),radial-gradient(1px 1px at 33% 12%,#ffffff99,transparent),
+      radial-gradient(1px 1px at 64% 78%,#ffffff80,transparent),radial-gradient(1px 1px at 48% 90%,#ffffff99,transparent);}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column}
+  header{display:flex;align-items:flex-end;justify-content:space-between;
+    padding:16px 26px 11px;gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+  .brand{display:flex;flex-direction:column;gap:1px}
+  .brand .en{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:14px;letter-spacing:.06em;color:var(--gold)}
+  .brand h1{font-family:"Shippori Mincho",serif;font-weight:700;font-size:24px;letter-spacing:.10em;line-height:1.1}
+  .brand .sub{font-size:11.5px;color:var(--ink-soft);letter-spacing:.10em;margin-top:3px}
+  .datestamp{font-family:"Cormorant Garamond",serif;font-size:13px;letter-spacing:.14em;color:var(--gold-bright)}
+  .controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .ctl{display:flex;align-items:center;gap:7px}
+  .ctl label{font-size:11px;color:var(--ink-soft);letter-spacing:.08em}
+  select{font-family:inherit;font-size:13px;color:var(--ink);background:var(--panel);
+    border:1px solid var(--line);padding:6px 26px 6px 10px;border-radius:2px;cursor:pointer;appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6'%3E%3Cpath d='M0 0l4 6 4-6z' fill='%23a9854f'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 9px center}
+  select:focus{outline:none;border-color:var(--gold)}
+  .btn{font-family:inherit;font-size:12px;letter-spacing:.06em;color:var(--ink);background:var(--panel);
+    border:1px solid var(--line);padding:7px 13px;border-radius:2px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--gold);color:var(--gold)}
+  .btn.on{background:var(--gold);border-color:var(--gold);color:#fff}
+  #stage{position:relative;flex:1;min-height:0}
+  #plane{display:block;width:100%;height:100%}
+  .legend{position:absolute;left:22px;bottom:18px;background:rgba(20,30,56,.86);
+    border:1px solid var(--line);padding:11px 14px;border-radius:3px;backdrop-filter:blur(2px);
+    font-size:11.5px;box-shadow:0 6px 22px rgba(60,45,25,.10)}
+  .legend .ttl{font-family:"Shippori Mincho",serif;font-size:12px;letter-spacing:.12em;color:var(--ink-soft);margin-bottom:7px}
+  .legend .grid{display:grid;grid-template-columns:auto auto;gap:5px 16px}
+  .lg{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none;transition:.15s}
+  .lg.off{opacity:.3}
+  .lg .mk{width:11px;height:11px;display:inline-block}
+  .lg .mk.dot{border-radius:50%}
+  .legend .shape{margin-top:8px;padding-top:7px;border-top:1px solid var(--line-soft);
+    display:flex;gap:16px;color:var(--ink-soft);font-size:11px}
+  .legend .shape b{color:var(--ink);font-weight:500}
+  /* ポップアップ */
+  .detail{position:absolute;right:22px;top:16px;width:288px;max-height:calc(100% - 32px);overflow:auto;
+    background:rgba(18,26,50,.95);border:1px solid var(--line);border-radius:4px;
+    padding:16px 18px 18px;box-shadow:0 12px 38px rgba(60,45,25,.18);
+    opacity:0;transform:translateY(-6px);pointer-events:none;transition:.18s}
+  .detail.show{opacity:1;transform:none;pointer-events:auto}
+  .detail .close{position:absolute;top:10px;right:12px;border:none;background:none;font-size:16px;color:var(--ink-soft);cursor:pointer;line-height:1}
+  .detail .dg{font-size:10.5px;letter-spacing:.1em;margin-bottom:2px}
+  .detail .zone{float:right;font-family:"Cormorant Garamond",serif;font-size:15px;color:var(--gold);
+    border:1px solid var(--line);border-radius:2px;padding:1px 7px;letter-spacing:.05em}
+  .detail .dn{font-family:"Shippori Mincho",serif;font-size:19px;font-weight:600;line-height:1.25;margin:1px 0 10px}
+  .radar-wrap{display:flex;justify-content:center;margin:4px 0 12px}
+  .pair-block{margin-top:11px}
+  .pair-block .pt-ttl{font-family:"Shippori Mincho",serif;font-size:12.5px;letter-spacing:.08em;
+    color:var(--ink);margin-bottom:6px;display:flex;align-items:baseline;gap:7px}
+  .pair-block .pt-ttl .en{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:12px;color:var(--gold)}
+  .pr{display:grid;grid-template-columns:13px 1fr 46px;align-items:center;gap:8px;
+    padding:3px 0;cursor:pointer;font-size:12px}
+  .pr:hover{color:var(--gold)}
+  .pr .mk{width:9px;height:9px}
+  .pr .mk.dot{border-radius:50%}
+  .pr .mk.dia{transform:rotate(45deg)}
+  .pr .bar{height:4px;background:var(--line-soft);border-radius:3px;position:relative;overflow:hidden}
+  .pr .bar i{position:absolute;inset:0 auto 0 0;border-radius:3px}
+  .note{font-size:10.5px;color:var(--ink-soft);line-height:1.5;margin-top:13px;padding-top:9px;border-top:1px solid var(--line-soft)}
+  .hint{position:absolute;right:22px;bottom:18px;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:13px;color:var(--ink-soft)}
+  .pt{cursor:pointer}
+  .dim{opacity:.14}
+  .zlbl{font-family:"Cormorant Garamond",serif;fill:var(--gold);opacity:.42;pointer-events:none}
+  .axpanel{position:absolute;left:22px;top:16px;width:312px;background:rgba(18,26,50,.95);
+    border:1px solid var(--line);border-radius:4px;padding:15px 18px 16px;box-shadow:0 10px 34px rgba(0,0,0,.4);
+    opacity:0;transform:translateY(-6px);pointer-events:none;transition:.18s;z-index:6}
+  .axpanel.show{opacity:1;transform:none;pointer-events:auto}
+  .axpanel h3{font-family:"Shippori Mincho",serif;font-size:14px;letter-spacing:.1em;margin-bottom:11px;color:var(--ink)}
+  .axpanel .ax{margin-bottom:9px;font-size:11.5px;line-height:1.5}
+  .axpanel .ax b{font-family:"Cormorant Garamond",serif;color:var(--gold);font-size:13.5px;margin-right:6px}
+  .axpanel .ax .nm{font-weight:700;color:var(--ink)}
+  .axpanel .ax .po{color:var(--ink-soft);font-size:10.5px}
+  .axpanel .cl{position:absolute;top:9px;right:12px;border:none;background:none;font-size:15px;color:var(--ink-soft);cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <span class="en">The Food &amp; Beverage Coordinate System</span>
+      <h1>FBC ── 料理と酒のペアリング星座表</h1>
+      <span class="sub"><span class="datestamp" id="datestamp"></span>　料理と酒を、ひとつの星空に。<span id="count"></span></span>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label>横軸</label><select id="xsel"></select></div>
+      <div class="ctl"><label>縦軸</label><select id="ysel"></select></div>
+      <button class="btn" id="axBtn">軸の定義</button>
+      <button class="btn on" id="zoneBtn">16区画</button>
+      <button class="btn" id="fsBtn">全画面</button>
+    </div>
+  </header>
+  <div id="stage">
+    <svg id="plane"></svg>
+    <div class="legend">
+      <div class="ttl">凡例（クリックで絞り込み）</div>
+      <div class="grid" id="legendGrid"></div>
+      <div class="shape"><span><b>●</b> 料理</span><span><b>◆</b> 酒</span></div>
+    </div>
+    <div class="detail" id="detail"></div>
+    <div class="axpanel" id="axpanel"></div>
+    <div class="hint" id="hint">点をクリックすると、響き（金）とすすぎ（青破線）が結ばれます</div>
+  </div>
+</div>
+<script>
+const SVGNS="http://www.w3.org/2000/svg";
+const AXES=[
+  {L:"A",n:"甘",lo:"控えめ",hi:"甘い",desc:"甘味の強さ。"},
+  {L:"B",n:"酸",lo:"穏やか",hi:"シャープ",desc:"酸味の鋭さ。"},
+  {L:"C",n:"うま味",lo:"淡麗",hi:"うま味 濃",desc:"グルタミン酸・核酸系の旨味。料理は実測値を目安に。"},
+  {L:"D",n:"脂コク",lo:"軽快クリーン",hi:"濃厚・コク",desc:"脂質・ボディ・コク。酒では「コク／ボディ」と読み替え。"},
+  {L:"E",n:"温度",lo:"冷たい",hi:"熱い",desc:"提供温度帯。0=冷〜5=熱。"},
+  {L:"F",n:"食感",lo:"軽快・シャープ",hi:"重厚・まろやか",desc:"飲みごたえ・食べごたえ（質量感）。アタックから余韻までの重み。"},
+  {L:"G",n:"風味",lo:"淡い・繊細",hi:"濃厚・押し出す",desc:"香り（口中香）の強度。海/山などの個性は問わず、強弱のみを測る。"},
+];
+function gv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+const GROUPS=[["和","--wa"],["洋","--yo"],["ワイン","--wine"],["日本酒","--sake"],["スピリッツ","--spirits"],["カクテル","--cocktail"],["ビール","--beer"]].map(x=>({g:x[0],c:gv(x[1])}));
+const COLOR=Object.fromEntries(GROUPS.map(x=>[x.g,x.c]));
+const DATA=[
+ ["maguro","まぐろ赤身","料理","和",[1,0.5,3,1.5,0.5,2.5,1.5]],
+ ["otoro","大トロ","料理","和",[1,0.5,3,4.5,0.5,4,2]],
+ ["kaki","生牡蠣","料理","和",[1.5,1,4,1.5,0.5,2.5,2.5]],
+ ["dashimaki","出汁巻き卵","料理","和",[2,0.5,3.5,2,3,3,2]],
+ ["yt_shio","焼き鳥(塩)","料理","和",[0.5,0.5,2.5,2.5,4,3,2.5]],
+ ["yt_tare","焼き鳥(タレ)","料理","和",[3,1,3,2.5,4,3,3.5]],
+ ["tempura","天ぷら(海老)","料理","和",[1,0.5,2.5,3,4,2.5,2.5]],
+ ["sushi","握り寿司(白身)","料理","和",[1.5,2,2.5,1,1.5,2,1.5]],
+ ["unagi","うなぎ蒲焼","料理","和",[3.5,0.5,3.5,4,4,3.5,4]],
+ ["sukiyaki","すき焼き","料理","和",[3.5,0.5,4,4,4.5,3.5,3.5]],
+ ["miso","味噌汁(赤)","料理","和",[1,1,4,0.5,4.5,1.5,3.5]],
+ ["hiyayakko","冷奴","料理","和",[1,0.5,2,1.5,0.5,2.5,1]],
+ ["saba","鯖の塩焼き","料理","和",[0.5,0.5,3,4,4,3,3.5]],
+ ["nuka","ぬか漬け","料理","和",[0.5,2.5,3,0.5,1,2,3.5]],
+ ["soba","ざる蕎麦","料理","和",[0.5,0.5,2,0.5,1,2,1.5]],
+ ["oden","おでん","料理","和",[2,0.5,4,2,4.5,3,2.5]],
+ ["konbu","昆布出汁の煮物","料理","和",[2,0.5,4.5,1,3.5,3,2.5]],
+ ["katsuo","鰹のたたき","料理","和",[0.5,1.5,3.5,2,1.5,2.5,3]],
+ ["chawan","茶碗蒸し","料理","和",[1.5,0.5,4,1.5,4,3.5,1.5]],
+ ["roastbeef","ローストビーフ","料理","洋",[0.5,0.5,2.5,2.5,2.5,3,2.5]],
+ ["steak","ステーキ(グリル)","料理","洋",[0.5,0.5,3,3,4,3.5,3.5]],
+ ["parm","パルミジャーノ(熟成)","料理","洋",[0.5,1,5,3.5,2,4,4]],
+ ["prosciutto","生ハム","料理","洋",[0.5,0.5,4,3,2,3,3.5]],
+ ["foiegras","フォアグラ","料理","洋",[1,0.5,3,5,3.5,4.5,3]],
+ ["tomatopasta","トマトソースのパスタ","料理","洋",[2,2.5,3.5,2,4,3,3]],
+ ["carbonara","カルボナーラ","料理","洋",[1,0.5,3.5,4,4,4,3]],
+ ["roastchicken","ローストチキン","料理","洋",[0.5,0.5,2.5,2.5,4,3,2.5]],
+ ["smokedsalmon","スモークサーモン","料理","洋",[1,1,3,3.5,1.5,3,4]],
+ ["bluecheese","ブルーチーズ","料理","洋",[0.5,1.5,4.5,4,2,3.5,4.5]],
+ ["meuniere","ムニエル(バター)","料理","洋",[1,1.5,2.5,4,4,3.5,2.5]],
+ ["ratatouille","ラタトゥイユ","料理","洋",[2.5,2,3,2,3.5,3,3]],
+ ["ajillo","アヒージョ","料理","洋",[1,0.5,3.5,4,4.5,3,4]],
+ ["choc","ビターチョコ","料理","洋",[3,1,1,4,2,4,3.5]],
+ ["anchovy","アンチョビ","料理","洋",[0.5,1,4.5,3,2,3,4.5]],
+ ["caesar","シーザーサラダ","料理","洋",[1,2,3.5,3,1.5,2,3]],
+ ["quiche","キッシュ","料理","洋",[1,0.5,3,4,4,3.5,2.5]],
+ ["chablis","シャブリ(辛口白)","酒","ワイン",[0.5,4,1.5,1,1,1.5,2.5]],
+ ["bourgogne","ブルゴーニュ白(樽)","酒","ワイン",[1,3,2,2.5,1.5,3,3.5]],
+ ["riesling","リースリング","酒","ワイン",[2.5,3.5,1,1,1,2,3]],
+ ["pinot","ピノ・ノワール","酒","ワイン",[0.5,3,2,1.5,2.5,2,3]],
+ ["bordeaux","ボルドー(フルボディ)","酒","ワイン",[0.5,2.5,2,3,3,4,3.5]],
+ ["champagne","シャンパーニュ","酒","ワイン",[1,4,2,1.5,0.5,2,3]],
+ ["sherry","シェリー(フィノ)","酒","ワイン",[0.5,2.5,3,1.5,1,2,3.5]],
+ ["sauternes","ソーテルヌ(甘口)","酒","ワイン",[5,3,1.5,2,1.5,4,4]],
+ ["ginjo","吟醸","酒","日本酒",[2,1.5,2.5,1.5,1.5,2,4]],
+ ["junmai","純米(旨口)","酒","日本酒",[2,2,3.5,2,2.5,3,2.5]],
+ ["kimoto","生酛・山廃","酒","日本酒",[1.5,3.5,4,2.5,2.5,3.5,3.5]],
+ ["kan","燗酒(純米燗)","酒","日本酒",[2,2.5,4,2.5,4,3.5,3]],
+ ["nigori","にごり酒","酒","日本酒",[3,2,3,2.5,1.5,4,3]],
+ ["scotch","スコッチ","酒","スピリッツ",[1.5,0.5,1,2,2.5,3,4]],
+ ["cognac","コニャック","酒","スピリッツ",[2.5,0.5,1,2.5,2.5,3.5,3.5]],
+ ["imo","芋焼酎","酒","スピリッツ",[2,0.5,1.5,1.5,3,2.5,3.5]],
+ ["martini","マティーニ(ドライ)","酒","カクテル",[0.5,0.5,0.5,1,0,1.5,2]],
+ ["negroni","ネグローニ","酒","カクテル",[2.5,1.5,0.5,1,1.5,2.5,3.5]],
+ ["daiquiri","ダイキリ","酒","カクテル",[2.5,4,0,0.5,0.5,1.5,2.5]],
+ ["mojito","モヒート","酒","カクテル",[2.5,3,0,0.5,0.5,1.5,3]],
+ ["highball","ハイボール","酒","カクテル",[0.5,1,0.5,0.5,0.5,1,1.5]],
+ ["pilsner","ピルスナー","酒","ビール",[1,1.5,1.5,1,0.5,1.5,2]],
+ ["stout","スタウト","酒","ビール",[2,1,2,2.5,2,3.5,3.5]],
+].map(d=>({id:d[0],n:d[1],t:d[2],g:d[3],v:d[4]}));
+
+let xi=5,yi=1,showZone=true,selId=null;
+const hidden=new Set();
+const svg=document.getElementById("plane");
+const detail=document.getElementById("detail");
+let hoverG=null;
+
+function bandOf(v){return Math.min(4,Math.floor(v/1.25)+1);} // 1..4
+function zoneOf(d){const bx=bandOf(d.v[xi]),by=bandOf(d.v[yi]);return (4-by)*4+bx;} // 1..16 左上=1
+function addressOf(d){return AXES.map((a,i)=>a.L+String(Math.round(d.v[i]*2)).padStart(2,"0")).join(" ");}
+function dist6(a,b){let s=0;for(let i=0;i<7;i++){const e=a.v[i]-b.v[i];s+=e*e;}return Math.sqrt(s);}
+function partners(sel){return DATA.filter(d=>d.t!==sel.t);}
+function resonance(sel){
+  const a=partners(sel).map(d=>({d,raw:1/(1+dist6(sel,d))})).sort((x,y)=>y.raw-x.raw).slice(0,3);
+  const mx=a.length?a[0].raw:1; a.forEach(o=>o.pct=Math.round(o.raw/mx*100)); return a;
+}
+function cleanse(sel){
+  const a=partners(sel).map(d=>{
+    const aH=sel.v[3]+sel.v[5], bH=d.v[3]+d.v[5];
+    const heavy=aH>=bH?sel:d, cutter=heavy===sel?d:sel;
+    const cut=cutter.v[1]+(5-cutter.v[4])+(5-cutter.v[5]); // 酸+冷涼+軽快
+    return {d,raw:(heavy.v[3]+heavy.v[5])*cut};
+  }).sort((x,y)=>y.raw-x.raw).slice(0,3);
+  const mx=a.length?a[0].raw:1; a.forEach(o=>o.pct=Math.round(o.raw/mx*100)); return a;
+}
+
+function initUI(){
+  const xs=document.getElementById("xsel"),ys=document.getElementById("ysel");
+  AXES.forEach((a,i)=>{xs.add(new Option(a.L+" "+a.n,i));ys.add(new Option(a.L+" "+a.n,i));});
+  xs.value=xi;ys.value=yi;
+  xs.onchange=()=>{xi=+xs.value;refresh();};
+  ys.onchange=()=>{yi=+ys.value;refresh();};
+  document.getElementById("zoneBtn").onclick=e=>{showZone=!showZone;e.target.classList.toggle("on",showZone);render();};
+  document.getElementById("fsBtn").onclick=()=>{
+    if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}
+    else{document.exitFullscreen&&document.exitFullscreen();}};
+  const lg=document.getElementById("legendGrid");
+  GROUPS.forEach(grp=>{
+    const el=document.createElement("div");el.className="lg";
+    el.innerHTML=`<span class="mk dot" style="background:${grp.c}"></span><span>${grp.g}</span>`;
+    el.onclick=()=>{hidden.has(grp.g)?(hidden.delete(grp.g),el.classList.remove("off")):(hidden.add(grp.g),el.classList.add("off"));render();};
+    lg.appendChild(el);
+  });
+  document.getElementById("count").textContent="　全"+DATA.length+"点";
+  const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const _d=new Date();
+  document.getElementById("datestamp").textContent=_d.getDate()+"/"+MON[_d.getMonth()]+"./"+_d.getFullYear();
+  const axBtn=document.getElementById("axBtn"),axpanel=document.getElementById("axpanel");
+  axpanel.innerHTML='<button class="cl" aria-label="閉じる">×</button><h3>七つの軸</h3>'+AXES.map(a=>
+    `<div class="ax"><b>${a.L}</b><span class="nm">${a.n}</span>　<span class="po">${a.lo} ↔ ${a.hi}</span><br><span class="po">${a.desc}</span></div>`).join("");
+  axpanel.querySelector(".cl").onclick=()=>{axpanel.classList.remove("show");axBtn.classList.remove("on");};
+  axBtn.onclick=()=>{const on=axpanel.classList.toggle("show");axBtn.classList.toggle("on",on);};
+}
+
+function refresh(){ if(selId){const d=DATA.find(x=>x.id===selId); render(); if(d)openDetail(d);} else render(); }
+
+function render(){
+  const W=svg.clientWidth,H=svg.clientHeight;
+  const m={l:80,r:48,t:34,b:64},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const sx=v=>m.l+(v/5)*pw, sy=v=>m.t+ph-(v/5)*ph;
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  hoverG=null;
+  add(svg,"rect",{x:m.l,y:m.t,width:pw,height:ph,fill:"none",stroke:"var(--line)","stroke-width":1});
+  // 16区画グリッド（1.25,2.5,3.75）
+  [1.25,2.5,3.75].forEach(k=>{
+    const strong=(k===2.5);
+    add(svg,"line",{x1:sx(k),y1:m.t,x2:sx(k),y2:m.t+ph,stroke:strong?"var(--line)":"var(--line-soft)","stroke-width":strong?1.2:1,"stroke-dasharray":strong?"":"2 5"});
+    add(svg,"line",{x1:m.l,y1:sy(k),x2:m.l+pw,y2:sy(k),stroke:strong?"var(--line)":"var(--line-soft)","stroke-width":strong?1.2:1,"stroke-dasharray":strong?"":"2 5"});
+  });
+  // 区画番号 1〜16（左上=1の読み順）
+  if(showZone){
+    for(let t=0;t<4;t++)for(let i=0;i<4;i++){
+      const num=t*4+i+1;
+      const cxp=sx((i+0.5)*1.25), cyp=sy((3-t+0.5)*1.25);
+      add(svg,"text",{x:cxp,y:cyp+5,class:"zlbl","text-anchor":"middle",style:"font-size:16px"},num);
+    }
+  }
+  // 軸名・両極
+  const ax=AXES[xi],ay=AXES[yi];
+  add(svg,"text",{x:m.l+pw/2,y:H-22,"text-anchor":"middle",style:"font-family:'Shippori Mincho';font-size:14px;fill:var(--ink);letter-spacing:.1em"},`横軸：${ax.n}`);
+  txt(svg,m.l,H-40,ax.lo,"start",10.5);txt(svg,m.l+pw,H-40,ax.hi,"end",10.5);
+  add(svg,"text",{style:"font-family:'Shippori Mincho';font-size:14px;fill:var(--ink);letter-spacing:.1em","text-anchor":"middle",transform:`translate(22,${m.t+ph/2}) rotate(-90)`},`縦軸：${ay.n}`);
+  txt(svg,54,m.t+ph-2,ay.lo,"end",10.5);txt(svg,54,m.t+10,ay.hi,"end",10.5);
+
+  // 点配置（重なりを散らす）
+  const items=DATA.filter(d=>!hidden.has(d.g)).map(d=>({d,x:sx(d.v[xi]),y:sy(d.v[yi])}));
+  const buckets={};
+  items.forEach(o=>{const k=Math.round(o.x/18)+"_"+Math.round(o.y/18);(buckets[k]=buckets[k]||[]).push(o);});
+  Object.values(buckets).forEach(arr=>{
+    if(arr.length>1){
+      const r=Math.min(20,8+2.2*arr.length);
+      arr.forEach((o,i)=>{const ang=(i/arr.length)*Math.PI*2 - Math.PI/2;o.x+=Math.cos(ang)*r;o.y+=Math.sin(ang)*r;});
+    }
+  });
+  const pos=new Map(items.map(o=>[o.d,o]));
+  // 選択点から「結びの線」を引く：響き＝金の実線／すすぎ＝青の破線
+  let hi=null;
+  if(selId){
+    const sel=DATA.find(x=>x.id===selId), so=pos.get(sel);
+    if(so){
+      hi=new Set([sel.id]);
+      cleanse(sel).forEach(o=>{const p=pos.get(o.d);if(p){hi.add(o.d.id);
+        add(svg,"line",{x1:so.x,y1:so.y,x2:p.x,y2:p.y,stroke:"#9ccbe8","stroke-width":1.2,"stroke-opacity":.7,"stroke-dasharray":"4 3"});}});
+      resonance(sel).forEach(o=>{const p=pos.get(o.d);if(p){hi.add(o.d.id);
+        add(svg,"line",{x1:so.x,y1:so.y,x2:p.x,y2:p.y,stroke:"var(--gold)","stroke-width":1.5,"stroke-opacity":.85});}});
+    }
+  }
+  items.forEach(o=>{
+    const d=o.d,c=COLOR[d.g],dim=hi&&!hi.has(d.id);
+    const g=add(svg,"g",{class:"pt"+(dim?" dim":"")});
+    if(d.t==="料理")add(g,"circle",{cx:o.x,cy:o.y,r:9,fill:c,"fill-opacity":.9,stroke:"#fff","stroke-width":1.3});
+    else{const s=9.3;add(g,"rect",{x:o.x-s,y:o.y-s,width:s*2,height:s*2,fill:c,"fill-opacity":.9,stroke:"#fff","stroke-width":1.3,transform:`rotate(45 ${o.x} ${o.y})`});}
+    g.addEventListener("mouseenter",()=>showHover(d,o.x,o.y,c));
+    g.addEventListener("mouseleave",()=>{if(hoverG){hoverG.remove();hoverG=null;}});
+    g.addEventListener("click",ev=>{ev.stopPropagation();select(d.id);});
+  });
+  if(selId){const o=pos.get(DATA.find(x=>x.id===selId));if(o)add(svg,"circle",{cx:o.x,cy:o.y,r:17,fill:"none",stroke:"var(--gold)","stroke-width":1.8});}
+}
+function showHover(d,x,y,c){
+  if(hoverG)hoverG.remove();
+  const g=add(svg,"g",{style:"pointer-events:none"});
+  const pad=7,fs=12.5,w=d.n.length*fs*1.02+pad*2;
+  const up=y>70; const ly=up?y-19:y+19;
+  add(g,"rect",{x:x-w/2,y:ly-(up?fs+pad:0),width:w,height:fs+pad,rx:2,fill:"rgba(42,37,32,.92)"});
+  add(g,"text",{x:x,y:ly-(up?pad/2:-(fs)),"text-anchor":"middle",style:`font-size:${fs}px;fill:#f3ecdd;font-family:'Zen Kaku Gothic New'`},d.n);
+  hoverG=g;
+}
+function radarSVG(d){
+  const R=46,cx=72,cy=64,N=7,STEP=2*Math.PI/7;
+  const pt=(i,val)=>{const a=-Math.PI/2+i*STEP,r=val/5*R;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r];};
+  let rings="";
+  [1,2,3,4,5].forEach(k=>{
+    let p="";for(let i=0;i<N;i++){const[px,py]=pt(i,k);p+=(i?"L":"M")+px.toFixed(1)+","+py.toFixed(1);}
+    rings+=`<path d="${p}Z" fill="none" stroke="${k===5?'rgba(206,218,244,.55)':'rgba(206,218,244,.20)'}" stroke-width="${k===5?1:.7}"/>`;
+  });
+  let spokes="",labels="";
+  for(let i=0;i<N;i++){const[px,py]=pt(i,5);spokes+=`<line x1="${cx}" y1="${cy}" x2="${px}" y2="${py}" stroke="rgba(206,218,244,.20)" stroke-width=".7"/>`;
+    const[lx,ly]=pt(i,6.0);labels+=`<text x="${lx}" y="${ly+3}" text-anchor="middle" style="font-size:8.6px;fill:#9aa9c8">${AXES[i].n}</text>`;}
+  let poly="";for(let i=0;i<N;i++){const[px,py]=pt(i,d.v[i]);poly+=(i?"L":"M")+px.toFixed(1)+","+py.toFixed(1);}
+  return `<svg width="144" height="130" viewBox="0 0 144 130">${rings}${spokes}<path d="${poly}Z" fill="${COLOR[d.g]}" fill-opacity=".32" stroke="${COLOR[d.g]}" stroke-width="1.6"/>${labels}</svg>`;
+}
+function prRow(o){
+  const d=o.d,shape=d.t==="料理"?"dot":"dia";
+  return `<div class="pr" data-id="${d.id}"><span class="mk ${shape}" style="background:${COLOR[d.g]}"></span><span>${d.n}</span><span class="bar"><i style="width:${o.pct}%;background:${COLOR[d.g]}"></i></span></div>`;
+}
+function openDetail(d){
+  const reso=resonance(d),cl=cleanse(d);
+  const oppLabel=d.t==="料理"?"合わせる酒":"合わせる料理";
+  detail.innerHTML=`<button class="close" aria-label="閉じる">×</button>
+    <span class="zone">区 ${zoneOf(d)}</span>
+    <div class="dg" style="color:${COLOR[d.g]}">${d.g} ／ ${d.t}</div>
+    <div class="dn">${d.n}</div>
+    <div class="addr" style="font-family:'Cormorant Garamond',serif;letter-spacing:.14em;font-size:14px;color:var(--ink-soft);margin:-3px 0 10px">${addressOf(d)}</div>
+    <div class="radar-wrap">${radarSVG(d)}</div>
+    <div class="pair-block"><div class="pt-ttl">響き合う <span class="en">Resonance</span></div>${reso.map(prRow).join("")}</div>
+    <div class="pair-block"><div class="pt-ttl">すすぎ合う <span class="en">Cleanse</span></div>${cl.map(prRow).join("")}</div>
+    <div class="note">${oppLabel}を、七軸の近さ（響き合う＝図中の金の実線）と、脂・コクを酸と冷涼で洗い合う対比（すすぎ合う＝青の破線）の二系統で算出。<b>アドレス ${addressOf(d)}</b> は七軸固定の住所。<b>区 ${zoneOf(d)}</b> は現在の正面（${AXES[xi].L}×${AXES[yi].L}）での升目で、軸を変えると変わります。</div>`;
+  detail.querySelector(".close").onclick=()=>{selId=null;detail.classList.remove("show");render();};
+  detail.querySelectorAll(".pr").forEach(el=>el.onclick=()=>select(el.dataset.id));
+  detail.classList.add("show");
+}
+function select(id){
+  selId=(selId===id)?null:id;render();
+  if(!selId){detail.classList.remove("show");return;}
+  openDetail(DATA.find(x=>x.id===id));
+}
+function add(p,tag,attrs,text){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;p.appendChild(e);return e;}
+function txt(p,x,y,t,anchor,size){return add(p,"text",{x,y,"text-anchor":anchor||"start",style:`font-size:${size||10}px;fill:var(--ink-soft)`},t);}
+svg.addEventListener("click",e=>{if(e.target===svg){selId=null;detail.classList.remove("show");render();}});
+initUI();render();
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,80);});
+document.addEventListener("fullscreenchange",()=>setTimeout(render,120));
+</script>
+</body>
+</html>
